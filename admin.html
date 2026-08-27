@@ -88,7 +88,7 @@
     <div class="admin-tabs">
       <button class="admin-tab active" data-tab="profile">Profile Photo</button>
       <button class="admin-tab" data-tab="projects">Projects</button>
-      <button class="admin-tab" data-tab="insights">Free Growth Insights</button>
+      <button class="admin-tab" data-tab="insights">Case Studies</button>
     </div>
 
     <!-- PROFILE -->
@@ -141,18 +141,18 @@
 
     <!-- INSIGHTS -->
     <div class="admin-panel-view" id="tabInsights">
-      <div id="loadingInsights" class="notice"><span class="spinner"></span> Loading current insights…</div>
+      <div id="loadingInsights" class="notice"><span class="spinner"></span> Loading current case studies…</div>
       <div id="adminInsightsList"></div>
       <hr>
-      <h3 id="insightFormTitle" style="font-size:1rem;">Add New Insight</h3>
+      <h3 id="insightFormTitle" style="font-size:1rem;">Add New Case Study</h3>
       <input type="hidden" id="editingInsightId" value="">
       <div class="field">
         <label>Title</label>
-        <input type="text" id="insightTitle" placeholder="e.g. 3 Ways to Cut Your Ad Spend">
+        <input type="text" id="insightTitle" placeholder="e.g. How I Helped a Skincare Brand 2x Conversions">
       </div>
       <div class="field">
-        <label>Tip / Content</label>
-        <textarea id="insightDesc" placeholder="Write the free tip here"></textarea>
+        <label>Summary</label>
+        <textarea id="insightDesc" placeholder="Write the case study summary here"></textarea>
       </div>
       <div class="field">
         <label>Photo URL (optional, or upload below)</label>
@@ -163,11 +163,11 @@
         <input type="file" id="insightImageFile" accept="image/*">
       </div>
       <div class="field">
-        <label>Link (optional — e.g. full article)</label>
+        <label>Link (optional — e.g. full case study)</label>
         <input type="url" id="insightLink" placeholder="https://...">
       </div>
       <div style="display:flex; gap:10px;">
-        <button class="btn btn-primary btn-sm" id="saveInsightBtn">Save Insight</button>
+        <button class="btn btn-primary btn-sm" id="saveInsightBtn">Save Case Study</button>
         <button class="btn btn-ghost btn-sm" id="cancelInsightEditBtn" style="display:none;">Cancel Edit</button>
       </div>
       <div id="insightMsg"></div>
@@ -223,6 +223,14 @@ if (!SANITY_TOKEN || SANITY_TOKEN === "PASTE_YOUR_SANITY_WRITE_TOKEN_HERE"){
 }
 
 /* ============ SANITY HELPERS ============ */
+function friendlyErrorMessage(err){
+  const raw = (err && err.message) ? err.message : String(err);
+  if (raw.includes('Failed to fetch') || raw.includes('NetworkError') || raw.includes('Load failed')){
+    return raw + ' — this usually means the browser blocked the request. Go to manage.sanity.io → API → CORS origins and make sure the exact address in your browser\'s address bar right now is added there (both "http://" and the port must match exactly).';
+  }
+  return raw;
+}
+
 function sanityHeaders(){
   return { 'Authorization': `Bearer ${SANITY_TOKEN}` };
 }
@@ -371,7 +379,7 @@ async function deleteProject(id){
     await saveSiteDataToSanity();
     document.getElementById('projectMsg').innerHTML = '<div class="ok-msg">Project deleted.</div>';
   }catch(err){
-    document.getElementById('projectMsg').innerHTML = '<div class="err-msg">Could not delete — ' + err.message + '</div>';
+    document.getElementById('projectMsg').innerHTML = '<div class="err-msg">Could not delete — ' + friendlyErrorMessage(err) + '</div>';
   }
   renderList('adminProjectsList', siteData.projects, editProject, deleteProject);
 }
@@ -419,7 +427,7 @@ document.getElementById('saveProjectBtn').addEventListener('click', async () => 
     renderList('adminProjectsList', siteData.projects, editProject, deleteProject);
     resetProjectForm();
   }catch(err){
-    msg.innerHTML = '<div class="err-msg">' + err.message + '</div>';
+    msg.innerHTML = '<div class="err-msg">' + friendlyErrorMessage(err) + '</div>';
   }
   btn.innerHTML = 'Save Project';
 });
@@ -433,20 +441,20 @@ function editInsight(id){
   document.getElementById('insightDesc').value = p.description || '';
   document.getElementById('insightImageUrl').value = p.image && p.image.startsWith('http') ? p.image : '';
   document.getElementById('insightLink').value = p.link || '';
-  document.getElementById('insightFormTitle').textContent = 'Edit Insight';
+  document.getElementById('insightFormTitle').textContent = 'Edit Case Study';
   document.getElementById('cancelInsightEditBtn').style.display = 'inline-flex';
   document.getElementById('insightMsg').innerHTML = '';
   document.querySelector('[data-tab="insights"]').click();
 }
 
 async function deleteInsight(id){
-  if (!confirm('Delete this insight? This cannot be undone.')) return;
+  if (!confirm('Delete this case study? This cannot be undone.')) return;
   siteData.insights = siteData.insights.filter(x => x.id !== id);
   try{
     await saveSiteDataToSanity();
-    document.getElementById('insightMsg').innerHTML = '<div class="ok-msg">Insight deleted.</div>';
+    document.getElementById('insightMsg').innerHTML = '<div class="ok-msg">Case study deleted.</div>';
   }catch(err){
-    document.getElementById('insightMsg').innerHTML = '<div class="err-msg">Could not delete — ' + err.message + '</div>';
+    document.getElementById('insightMsg').innerHTML = '<div class="err-msg">Could not delete — ' + friendlyErrorMessage(err) + '</div>';
   }
   renderList('adminInsightsList', siteData.insights, editInsight, deleteInsight);
 }
@@ -458,7 +466,7 @@ function resetInsightForm(){
   document.getElementById('insightImageUrl').value = '';
   document.getElementById('insightImageFile').value = '';
   document.getElementById('insightLink').value = '';
-  document.getElementById('insightFormTitle').textContent = 'Add New Insight';
+  document.getElementById('insightFormTitle').textContent = 'Add New Case Study';
   document.getElementById('cancelInsightEditBtn').style.display = 'none';
 }
 
@@ -490,13 +498,13 @@ document.getElementById('saveInsightBtn').addEventListener('click', async () => 
       siteData.insights.push({ id: 'insight-' + Date.now(), title, description: desc, image: image || DEFAULT_CARD_THUMB, link });
     }
     await saveSiteDataToSanity();
-    msg.innerHTML = '<div class="ok-msg">Insight saved.</div>';
+    msg.innerHTML = '<div class="ok-msg">Case study saved.</div>';
     renderList('adminInsightsList', siteData.insights, editInsight, deleteInsight);
     resetInsightForm();
   }catch(err){
-    msg.innerHTML = '<div class="err-msg">' + err.message + '</div>';
+    msg.innerHTML = '<div class="err-msg">' + friendlyErrorMessage(err) + '</div>';
   }
-  btn.innerHTML = 'Save Insight';
+  btn.innerHTML = 'Save Case Study';
 });
 
 /* ============ LOGIN ============ */
@@ -546,7 +554,7 @@ document.getElementById('saveProfileBtn').addEventListener('click', async () => 
     renderProfile();
     msg.innerHTML = '<div class="ok-msg">Profile photo updated.</div>';
   }catch(err){
-    msg.innerHTML = '<div class="err-msg">' + err.message + '</div>';
+    msg.innerHTML = '<div class="err-msg">' + friendlyErrorMessage(err) + '</div>';
   }
   btn.innerHTML = 'Save Photo';
 });
@@ -559,7 +567,7 @@ document.getElementById('resetProfileBtn').addEventListener('click', async () =>
     renderProfile();
     msg.innerHTML = '<div class="ok-msg">Reset to default photo.</div>';
   }catch(err){
-    msg.innerHTML = '<div class="err-msg">' + err.message + '</div>';
+    msg.innerHTML = '<div class="err-msg">' + friendlyErrorMessage(err) + '</div>';
   }
 });
 </script>
